@@ -24,10 +24,10 @@ class Main:
                 raise Exception("no sony-select mirror directory found")
 
         # get candidate directory list
-        dirList = []
+        candidateDirList = []
         for tdir in Util.getFileList(".", "d"):
-            hasFile = len(Util.getFileList(tdir, "f", 1)) > 0
-            hasDir = len(Util.getFileList(tdir, "d", 1)) > 0
+            hasFile = len(Util.getFileList(os.path.join(".", tdir), "f", 1)) > 0
+            hasDir = len(Util.getFileList(os.path.join(".", tdir), "d", 1)) > 0
             if hasFile and hasDir:
                 raise Exception("Invalid directory \"%s\", it has both file and directory in it")
             if not hasFile and not hasDir:
@@ -35,7 +35,7 @@ class Main:
             if hasDir and not hasFile:
                 continue
             if hasFile and not hasDir:
-                dirList.append(tdir)
+                candidateDirList.append(tdir)
                 continue
             assert False
 
@@ -46,13 +46,13 @@ class Main:
             with open(shaDictFile) as f:
                 json.load(f)
         else:
-            for fullfn in Util.getFileList(dstDir, "f"):
-                shaDict[fullfn] = Util.shaFile(fullfn)
+            for fn in Util.getFileList(dstDir, "f"):
+                shaDict[fn] = Util.shaFile(os.path.join(dstDir, fn))
             with open(shaDictFile, "w") as f:
                 json.dump(shaDict, f)
 
         # process
-        for tdir in dirList:
+        for tdir in candidateDirList:
             basename = os.path.basename(tdir)
             dstFullfn = os.path.join(dstDir, basename)
             if os.path.exists(dstFullfn):
@@ -61,14 +61,12 @@ class Main:
                 shutil.rmtree(tdir)
                 print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
             else:
-                for x in os.listdir(dstDir):
-                    fullx = os.path.join(dstDir, x)
-
-                        
-
-    
-
-    
+                for fn in os.listdir(tdir):
+                    fullfn = os.path.join(tdir, fn)
+                    sha = Util.shaFile()
+                    for k, v in shaDict.items():
+                        if sha == v:
+                            raise Exception("File \"%s\" and \"%s\" are same, needs manual intervention" % (fullfn, os.path.join(dstDir, k)))
 
 
 def Util:
