@@ -25,8 +25,8 @@ def update():
     # get candidate directory list
     dirList = []
     for tdir in Util.getFileList(".", "d"):
-        hasFile = Util.hasFile(tdir)
-        hasDir = Util.hasDir(tdir)
+        hasFile = len(Util.getFileList(tdir)) > 0
+        hasDir = len(Util.getDirList(tdir)) > 0
         if hasFile and hasDir:
             raise Exception("Invalid directory \"%s\", it has both file and directory in it")
         if not hasFile and not hasDir:
@@ -35,13 +35,28 @@ def update():
             continue
         if hasFile and not hasDir:
             dirList.append(tdir)
+            continue
+        assert False
+
+    # get sha list
+    for 
+
+
 
     # process
     for tdir in dirList:
         basename = os.path.basename(tdir)
-        if os.path.exists(dstDir, basename):
+        dstFullfn = os.path.join(dstDir, basename)
+        if os.path.exists(dstFullfn):
+            if not Util.compareDir(tdir, dstFullfn):
+                raise Exception("Directory \"%s\" and \"%s\" contain different content, needs manual intervention" % (tdir, dstFullfn))
+            shutil.rmtree(tdir)
+            print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
         else:
+            for x in os.listdir(dstDir):
+                fullx = os.path.join(dstDir, x)
 
+                    
 
     
 
@@ -49,6 +64,20 @@ def update():
 
 
 def Util:
+
+    @staticmethod
+    def compareDir(dir1, dir2):
+        ret = filecmp.dircmp(dir1, dir2)
+        if len(ret.left_only) > 0 or len(ret.right_only) > 0:
+            return False
+        if len(ret.common_funny) > 0 or len(ret.diff_files) > 0 or len(ret.funny_files) > 0:
+            return False
+
+        ret = filecmp.cmpfiles(dir1, dir2, ret.common, shallow=False)
+        if len(ret.mismatch) > 0 or len(ret.errors) > 0:
+            return False
+
+        return True
 
     @staticmethod
     def getFileList(dirName):
