@@ -14,7 +14,84 @@ import urllib.request
 import robust_layer
 
 
-def update_linux_vanilla():
+def update():
+    # get mirrors plugin storage-file directory
+    dstDir = "/var/lib/mirrors/mirrors-plugin-sony-select/storage-file"
+    if not os.path.exists(dstDir):
+        dstDir = "/var/cache/mirrors/mirrors-plugin-sony-select/storage-file"
+        if not os.path.exists(dstDir):
+            raise Exception("no sony-select mirror directory found")
+
+    # get candidate directory list
+    dirList = []
+    for tdir in Util.getFileList(".", "d"):
+        hasFile = Util.hasFile(tdir)
+        hasDir = Util.hasDir(tdir)
+        if hasFile and hasDir:
+            raise Exception("Invalid directory \"%s\", it has both file and directory in it")
+        if not hasFile and not hasDir:
+            raise Exception("Invalid directory \"%s\", it has nothing in it")
+        if hasDir and not hasFile:
+            continue
+        if hasFile and not hasDir:
+            dirList.append(tdir)
+
+    # process
+    for tdir in dirList:
+        basename = os.path.basename(tdir)
+        if os.path.exists(dstDir, basename):
+        else:
+
+
+    
+
+    
+
+
+def Util:
+
+    @staticmethod
+    def getFileList(dirName):
+        ret = []
+        for fn in os.listdir(dirName):
+            if os.path.isfile(os.path.join(dirName, fn)):
+                ret.append(os.path.join(dirName, fn))
+        return ret
+
+    @staticmethod
+    def getDirList(dirName):
+        ret = []
+        for fn in os.listdir(dirName):
+            if os.path.isdir(os.path.join(dirName, fn)):
+                ret.append(os.path.join(dirName, fn))
+        return ret
+
+    @staticmethod
+    def getFileList(dirName, typeList):
+        """typeList is a string, value range is "d,f,l,a"
+           returns basename"""
+
+        ret = []
+        for fbasename in os.listdir(dirName):
+            fname = os.path.join(dirName, fbasename)
+
+            if os.path.isdir(fname):
+                for i in FmUtil.getFileList(fname, typeList):
+                    ret.append(os.path.join(fbasename, i))
+                continue
+
+            appended = False
+            if not appended and ("a" in typeList or "d" in typeList) and os.path.isdir(fname):         # directory
+                ret.append(fbasename)
+            if not appended and ("a" in typeList or "f" in typeList) and os.path.isfile(fname):        # file
+                ret.append(fbasename)
+            if not appended and ("a" in typeList or "l" in typeList) and os.path.islink(fname):        # soft-link
+                ret.append(fbasename)
+
+        return ret
+
+
+
     myName = "linux/vanilla"
     selfDir = os.path.dirname(os.path.realpath(__file__))
 
@@ -371,12 +448,4 @@ class util:
 
 
 if __name__ == "__main__":
-    update_linux_vanilla()
-    update_linux_addon_linux_firmware()
-    update_linux_addon_virtualbox_modules()
-    update_linux_addon_wireless_regdb()
-    update_linux_addon_broadcom_bt_firmware()
-    update_linux_addon_bluez_firmware()
-    update_linux_addon_ipw2100_firmware()
-    update_linux_addon_ipw2200_firmware()
-    update_linux_addon_alsa_firmware()
+    update()
