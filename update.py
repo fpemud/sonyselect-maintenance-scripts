@@ -82,7 +82,7 @@ class Main:
                 os.rmdir(fullfn)
 
         # change owner ship
-        subprocess.run("chown", "-R", "mirrors:mirrors", dstDir)
+        subprocess.run(["chown", "-R", "mirrors:mirrors", dstDir])
 
 
 class Util:
