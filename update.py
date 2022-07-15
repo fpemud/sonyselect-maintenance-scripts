@@ -1,17 +1,11 @@
 #!/usr/bin/python3
 
 import os
-import io
-import re
 import json
-import glob
-import gzip
-import time
-import pathlib
-import subprocess
-import lxml.html
-import urllib.request
-import robust_layer
+import shutil
+import hashlib
+import filecmp
+
 
 class Main:
 
@@ -87,7 +81,7 @@ class Main:
                 os.rmdir(fullfn)
 
 
-def Util:
+class Util:
 
     @staticmethod
     def shaFile(fullfn):
@@ -123,7 +117,7 @@ def Util:
             fname = os.path.join(dirName, fbasename)
 
             if os.path.isdir(fname) and (level is None or level - 1 > 0):
-                for i in FmUtil.getFileList(fname, level - 1 if level is not None else None, typeList):
+                for i in Util.getFileList(fname, level - 1 if level is not None else None, typeList):
                     ret.append(os.path.join(fbasename, i))
                 continue
 
@@ -139,4 +133,4 @@ def Util:
 
 
 if __name__ == "__main__":
-    update()
+    Main().update()
