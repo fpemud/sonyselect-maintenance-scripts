@@ -14,7 +14,8 @@ import urllib.request
 import robust_layer
 
 class Main:
-    def update():
+
+    def run():
         # get mirrors plugin storage-file directory
         dstDir = "/var/lib/mirrors/mirrors-plugin-sony-select/storage-file"
         if not os.path.exists(dstDir):
@@ -39,39 +40,31 @@ class Main:
             assert False
 
         # get sha list
+        shaDictFile = os.path.join(dstDir, ".sha")
         shaDict = dict()
-
-
-
-
-    for fullfn in Util.getFileList(dstDir, "f"):
-        h = hashlib.sha1()
-        with open(os.path.join(fullfn), "rb") as f1:
-            buf = f1.read(4096)
-            while buf != b'':
-                h.update(hashlib.sha1(buf).digest())
-                buf = f1.read(4096)
-
-        shaDict[fullfn] = 
-
-
-
-
-
-    # process
-    for tdir in dirList:
-        basename = os.path.basename(tdir)
-        dstFullfn = os.path.join(dstDir, basename)
-        if os.path.exists(dstFullfn):
-            if not Util.compareDir(tdir, dstFullfn):
-                raise Exception("Directory \"%s\" and \"%s\" contain different content, needs manual intervention" % (tdir, dstFullfn))
-            shutil.rmtree(tdir)
-            print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
+        if os.path.exists(shaDictFile):
+            with open(shaDictFile) as f:
+                json.load(f)
         else:
-            for x in os.listdir(dstDir):
-                fullx = os.path.join(dstDir, x)
+            for fullfn in Util.getFileList(dstDir, "f"):
+                shaDict[fullfn] = Util.shaFile(fullfn)
+            with open(shaDictFile, "w") as f:
+                json.dump(shaDict, f)
 
-                    
+        # process
+        for tdir in dirList:
+            basename = os.path.basename(tdir)
+            dstFullfn = os.path.join(dstDir, basename)
+            if os.path.exists(dstFullfn):
+                if not Util.compareDir(tdir, dstFullfn):
+                    raise Exception("Directory \"%s\" and \"%s\" contain different content, needs manual intervention" % (tdir, dstFullfn))
+                shutil.rmtree(tdir)
+                print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
+            else:
+                for x in os.listdir(dstDir):
+                    fullx = os.path.join(dstDir, x)
+
+                        
 
     
 
@@ -79,6 +72,16 @@ class Main:
 
 
 def Util:
+
+    @staticmethod
+    def shaFile(fullfn):
+        h = hashlib.sha1()
+        with open(fullfn, "rb") as f1:
+            buf = f1.read(4096)
+            while buf != b'':
+                h.update(hashlib.sha1(buf).digest())
+                buf = f1.read(4096)
+        return h.hexdigest()
 
     @staticmethod
     def compareDir(dir1, dir2):
