@@ -16,7 +16,7 @@ class Main:
         if not os.path.exists(dstDir):
             dstDir = "/var/cache/mirrors/sonyselect/storage-file"
             if not os.path.exists(dstDir):
-                raise Exception("no sonyselect mirror directory found")
+                raise Exception("No sonyselect mirror directory found.")
 
         # get candidate directory list
         candidateDirList = []
@@ -121,17 +121,20 @@ class Util:
             fname = os.path.join(dirName, fbasename)
 
             if os.path.isdir(fname) and (level is None or level - 1 > 0):
+                print(0)
                 for i in Util.getFileList(fname, typeList, level - 1 if level is not None else None):
                     ret.append(os.path.join(fbasename, i))
-                continue
-
-            appended = False
-            if not appended and ("a" in typeList or "d" in typeList) and os.path.isdir(fname):         # directory
-                ret.append(fbasename)
-            if not appended and ("a" in typeList or "f" in typeList) and os.path.isfile(fname):        # file
-                ret.append(fbasename)
-            if not appended and ("a" in typeList or "l" in typeList) and os.path.islink(fname):        # soft-link
-                ret.append(fbasename)
+            else:
+                if ("a" in typeList or "d" in typeList) and os.path.isdir(fname):           # directory
+                    print(1)
+                    ret.append(fbasename)
+                elif ("a" in typeList or "f" in typeList) and os.path.isfile(fname):        # file
+                    print(2)
+                    ret.append(fbasename)
+                elif ("a" in typeList or "l" in typeList) and os.path.islink(fname):        # soft-link
+                    print(3)
+                    ret.append(fbasename)
+                print(4)
 
         return ret
 
