@@ -18,22 +18,6 @@ class Main:
             if not os.path.exists(dstDir):
                 raise Exception("No sonyselect mirror directory found.")
 
-        # get candidate directory list
-        candidateDirList = []
-        for tdir in Util.getFileList(".", "d"):
-            hasFile = len(Util.getFileList(os.path.join(".", tdir), "f", 1)) > 0
-            hasDir = len(Util.getFileList(os.path.join(".", tdir), "d", 1)) > 0
-            if hasFile and hasDir:
-                raise Exception("Invalid directory \"%s\", it has both file and directory in it.")
-            if not hasFile and not hasDir:
-                raise Exception("Invalid directory \"%s\", it has nothing in it.")
-            if hasDir and not hasFile:
-                continue
-            if hasFile and not hasDir:
-                candidateDirList.append(tdir)
-                continue
-            assert False
-
         # get sha list
         shaDictFile = os.path.join(dstDir, ".sha")
         shaDict = dict()
@@ -45,6 +29,25 @@ class Main:
                 shaDict[fn] = Util.shaFile(os.path.join(dstDir, fn))
             with open(shaDictFile, "w") as f:
                 json.dump(shaDict, f)
+
+        # get candidate directory list
+        candidateDirList = []
+        for tdir in Util.getFileList(".", "d"):
+            if tdir.startswith("."):
+                continue
+            fulldir = os.path.join(".", tdir)
+            hasFile = len(Util.getFileList(fulldir, "f", 1)) > 0
+            hasDir = len(Util.getFileList(fulldir, "d", 1)) > 0
+            if hasFile and hasDir:
+                raise Exception("Invalid directory \"%s\", it has both file and directory in it." % (fulldir))
+            if not hasFile and not hasDir:
+                raise Exception("Invalid directory \"%s\", it has nothing in it." % (fulldir))
+            if hasDir and not hasFile:
+                continue
+            if hasFile and not hasDir:
+                candidateDirList.append(tdir)
+                continue
+            assert False
 
         # process
         for tdir in candidateDirList:
@@ -120,21 +123,27 @@ class Util:
         for fbasename in os.listdir(dirName):
             fname = os.path.join(dirName, fbasename)
 
-            if os.path.isdir(fname) and (level is None or level - 1 > 0):
-                print(0)
+            # bleaf
+            if os.path.isdir(fname):
+                bleaf = True
+                for x in os.listdir(fname):
+                    fullx = os.path.join(fname, x)
+                    if not os.path.islink(fullx) and os.path.isdir(fullx):
+                        bleaf = False
+                        break
+            else:
+                bleaf = True
+
+            if not bleaf and (level is None or level - 1 > 0):
                 for i in Util.getFileList(fname, typeList, level - 1 if level is not None else None):
                     ret.append(os.path.join(fbasename, i))
             else:
                 if ("a" in typeList or "d" in typeList) and os.path.isdir(fname):           # directory
-                    print(1)
                     ret.append(fbasename)
                 elif ("a" in typeList or "f" in typeList) and os.path.isfile(fname):        # file
-                    print(2)
                     ret.append(fbasename)
                 elif ("a" in typeList or "l" in typeList) and os.path.islink(fname):        # soft-link
-                    print(3)
                     ret.append(fbasename)
-                print(4)
 
         return ret
 
