@@ -80,6 +80,12 @@ class Main:
                     json.dump(shaDict, f)
             print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
 
+        # remove all empty directories
+        for tdir in reversed(Util.getFileList(".", "d")):
+            fullfn = os.path.join(".", tdir)
+            if len(os.listdir(fullfn)) == 0:
+                os.rmdir(fullfn)
+
 
 def Util:
 
