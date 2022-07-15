@@ -13,33 +13,48 @@ import lxml.html
 import urllib.request
 import robust_layer
 
-
-def update():
-    # get mirrors plugin storage-file directory
-    dstDir = "/var/lib/mirrors/mirrors-plugin-sony-select/storage-file"
-    if not os.path.exists(dstDir):
-        dstDir = "/var/cache/mirrors/mirrors-plugin-sony-select/storage-file"
+class Main:
+    def update():
+        # get mirrors plugin storage-file directory
+        dstDir = "/var/lib/mirrors/mirrors-plugin-sony-select/storage-file"
         if not os.path.exists(dstDir):
-            raise Exception("no sony-select mirror directory found")
+            dstDir = "/var/cache/mirrors/mirrors-plugin-sony-select/storage-file"
+            if not os.path.exists(dstDir):
+                raise Exception("no sony-select mirror directory found")
 
-    # get candidate directory list
-    dirList = []
-    for tdir in Util.getFileList(".", "d"):
-        hasFile = len(Util.getFileList(tdir)) > 0
-        hasDir = len(Util.getDirList(tdir)) > 0
-        if hasFile and hasDir:
-            raise Exception("Invalid directory \"%s\", it has both file and directory in it")
-        if not hasFile and not hasDir:
-            raise Exception("Invalid directory \"%s\", it has nothing in it")
-        if hasDir and not hasFile:
-            continue
-        if hasFile and not hasDir:
-            dirList.append(tdir)
-            continue
-        assert False
+        # get candidate directory list
+        dirList = []
+        for tdir in Util.getFileList(".", "d"):
+            hasFile = len(Util.getFileList(tdir, "f", 1)) > 0
+            hasDir = len(Util.getFileList(tdir, "d", 1)) > 0
+            if hasFile and hasDir:
+                raise Exception("Invalid directory \"%s\", it has both file and directory in it")
+            if not hasFile and not hasDir:
+                raise Exception("Invalid directory \"%s\", it has nothing in it")
+            if hasDir and not hasFile:
+                continue
+            if hasFile and not hasDir:
+                dirList.append(tdir)
+                continue
+            assert False
 
-    # get sha list
-    for 
+        # get sha list
+        shaDict = dict()
+
+
+
+
+    for fullfn in Util.getFileList(dstDir, "f"):
+        h = hashlib.sha1()
+        with open(os.path.join(fullfn), "rb") as f1:
+            buf = f1.read(4096)
+            while buf != b'':
+                h.update(hashlib.sha1(buf).digest())
+                buf = f1.read(4096)
+
+        shaDict[fullfn] = 
+
+
 
 
 
@@ -80,23 +95,7 @@ def Util:
         return True
 
     @staticmethod
-    def getFileList(dirName):
-        ret = []
-        for fn in os.listdir(dirName):
-            if os.path.isfile(os.path.join(dirName, fn)):
-                ret.append(os.path.join(dirName, fn))
-        return ret
-
-    @staticmethod
-    def getDirList(dirName):
-        ret = []
-        for fn in os.listdir(dirName):
-            if os.path.isdir(os.path.join(dirName, fn)):
-                ret.append(os.path.join(dirName, fn))
-        return ret
-
-    @staticmethod
-    def getFileList(dirName, typeList):
+    def getFileList(dirName, typeList, level=None):
         """typeList is a string, value range is "d,f,l,a"
            returns basename"""
 
@@ -104,8 +103,8 @@ def Util:
         for fbasename in os.listdir(dirName):
             fname = os.path.join(dirName, fbasename)
 
-            if os.path.isdir(fname):
-                for i in FmUtil.getFileList(fname, typeList):
+            if os.path.isdir(fname) and (level is None or level - 1 > 0):
+                for i in FmUtil.getFileList(fname, level - 1 if level is not None else None, typeList):
                     ret.append(os.path.join(fbasename, i))
                 continue
 
