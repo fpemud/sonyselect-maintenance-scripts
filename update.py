@@ -61,12 +61,24 @@ class Main:
                 shutil.rmtree(tdir)
                 print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
             else:
+                # check
                 for fn in os.listdir(tdir):
                     fullfn = os.path.join(tdir, fn)
-                    sha = Util.shaFile()
+                    sha = Util.shaFile(fullfn)
                     for k, v in shaDict.items():
                         if sha == v:
                             raise Exception("File \"%s\" and \"%s\" are same, needs manual intervention" % (fullfn, os.path.join(dstDir, k)))
+
+                # move directory
+                dstName = os.path.join(dstDir, os.path.basename(tdir))
+                os.rename(tdir, dstName)
+
+                # add new files to shaDict (FIXME: low performance)
+                for fn in Util.getFileList(dstDir, "f"):
+                    if fn not in shaDict:
+                        shaDict[fn] = Util.shaFile(os.path.join(dstDir, fn))
+                with open(shaDictFile, "w") as f:
+                    json.dump(shaDict, f)
 
 
 def Util:
@@ -118,145 +130,6 @@ def Util:
                 ret.append(fbasename)
 
         return ret
-
-    @staticmethod
-    def countChar(s, c):
-        ret = 0
-        for i in s:
-            if i == c:
-                ret += 1
-        return ret
-
-    @staticmethod
-    def getNewestVersionFromHyperlinks(myName, url, pattern):
-        ver = None
-        href = None
-        root = util.fetchAndParseHtmlPage(myName, url)
-        for atag in root.xpath(".//a"):
-            if atag.text is None:
-                # it's really strange that a.text can be None
-                continue
-            m = re.fullmatch(pattern, atag.text.strip())
-            if m is not None:
-                if ver is None or util.compareVersion(ver, m.group(1)) < 0:
-                    ver = m.group(1)
-                    href = atag.get("href")
-        return (ver, href)
-
-    @staticmethod
-    def fetchJsonData(myName, url):
-        while True:
-            try:
-                with urllib.request.urlopen(url, timeout=robust_layer.TIMEOUT) as resp:
-                    return json.loads(resp.read().decode("utf-8"))
-            except OSError as e:
-                print("%s: Failed to acces %s, %s" % (myName, url, e))
-                time.sleep(robust_layer.RETRY_WAIT)
-
-    @staticmethod
-    def fetchHtmlBinaryData(myName, url):
-        while True:
-            try:
-                with urllib.request.urlopen(url, timeout=robust_layer.TIMEOUT) as resp:
-                    return resp.read()
-            except OSError as e:
-                print("%s: Failed to acces %s, %s" % (myName, url, e))
-                time.sleep(robust_layer.RETRY_WAIT)
-
-    @staticmethod
-    def fetchAndParseHtmlPage(myName, url):
-        while True:
-            try:
-                with urllib.request.urlopen(url, timeout=robust_layer.TIMEOUT) as resp:
-                    if resp.info().get('Content-Encoding') is None:
-                        fakef = resp
-                    elif resp.info().get('Content-Encoding') == 'gzip':
-                        fakef = io.BytesIO(resp.read())
-                        fakef = gzip.GzipFile(fileobj=fakef)
-                    else:
-                        assert False
-                    return lxml.html.parse(fakef)
-            except OSError as e:
-                print("%s: Failed to acces %s, %s" % (myName, url, e))
-                time.sleep(robust_layer.RETRY_WAIT)
-
-    @staticmethod
-    def renameTo(targetFile):
-        bFound = False
-        for fullfn in glob.glob(os.path.join(os.path.dirname(targetFile), "*.bbki")):
-            bFound = True
-            if fullfn != targetFile:
-                os.rename(fullfn, targetFile)
-                return True
-        assert bFound
-        return False
-
-    @staticmethod
-    def cmdCallTestSuccess(cmd, *kargs):
-        ret = subprocess.run([cmd] + list(kargs),
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                             universal_newlines=True)
-        if ret.returncode > 128:
-            time.sleep(1.0)
-        return (ret.returncode == 0)
-
-    @staticmethod
-    def sed(fn, pattern, repl):
-        buf = pathlib.Path(fn).read_text()
-        buf = re.sub(pattern, repl, buf)
-        with open(fn, "w") as f:
-            f.write(buf)
-
-    @staticmethod
-    def compareVersion(verstr1, verstr2):
-        """eg: 3.9.11-gentoo-r1 or 3.10.7-gentoo"""
-
-        partList1 = verstr1.split("-")
-        partList2 = verstr2.split("-")
-
-        verList1 = partList1[0].split(".")
-        verList2 = partList2[0].split(".")
-
-        if len(verList1) == 4:
-            ver1 = int(verList1[0]) * 1000000 + int(verList1[1]) * 10000 + int(verList1[2]) * 100 + int(verList1[3])
-        elif len(verList1) == 3:
-            ver1 = int(verList1[0]) * 1000000 + int(verList1[1]) * 10000 + int(verList1[2]) * 100
-        elif len(verList1) == 2:
-            ver1 = int(verList1[0]) * 1000000 + int(verList1[1]) * 10000
-        elif len(verList1) == 1:
-            ver1 = int(verList1[0]) * 1000000
-        else:
-            assert False
-
-        if len(verList2) == 4:
-            ver2 = int(verList2[0]) * 1000000 + int(verList2[1]) * 10000 + int(verList2[2]) * 100 + int(verList2[3])
-        elif len(verList2) == 3:
-            ver2 = int(verList2[0]) * 1000000 + int(verList2[1]) * 10000 + int(verList2[2]) * 100
-        elif len(verList2) == 2:
-            ver2 = int(verList2[0]) * 1000000 + int(verList2[1]) * 10000
-        elif len(verList2) == 1:
-            ver2 = int(verList2[0]) * 1000000
-        else:
-            assert False
-
-        if ver1 > ver2:
-            return 1
-        elif ver1 < ver2:
-            return -1
-
-        if len(partList1) >= 2 and len(partList2) == 1:
-            return 1
-        elif len(partList1) == 1 and len(partList2) >= 2:
-            return -1
-
-        p1 = "-".join(partList1[1:])
-        p2 = "-".join(partList2[1:])
-        if p1 > p2:
-            return 1
-        elif p1 < p2:
-            return -1
-
-        return 0
 
 
 if __name__ == "__main__":
