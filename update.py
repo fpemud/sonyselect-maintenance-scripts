@@ -59,7 +59,6 @@ class Main:
                 if not Util.compareDir(tdir, dstFullfn):
                     raise Exception("Directory \"%s\" and \"%s\" contain different content, needs manual intervention" % (tdir, dstFullfn))
                 shutil.rmtree(tdir)
-                print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
             else:
                 # check
                 for fn in os.listdir(tdir):
@@ -79,6 +78,7 @@ class Main:
                         shaDict[fn] = Util.shaFile(os.path.join(dstDir, fn))
                 with open(shaDictFile, "w") as f:
                     json.dump(shaDict, f)
+            print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
 
 
 def Util:
