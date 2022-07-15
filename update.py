@@ -9,13 +9,13 @@ import filecmp
 
 class Main:
 
-    def run():
+    def update(self):
         # get mirrors plugin storage-file directory
-        dstDir = "/var/lib/mirrors/mirrors-plugin-sony-select/storage-file"
+        dstDir = "/var/lib/mirrors/sonyselect/storage-file"
         if not os.path.exists(dstDir):
-            dstDir = "/var/cache/mirrors/mirrors-plugin-sony-select/storage-file"
+            dstDir = "/var/cache/mirrors/sonyselect/storage-file"
             if not os.path.exists(dstDir):
-                raise Exception("no sony-select mirror directory found")
+                raise Exception("no sonyselect mirror directory found")
 
         # get candidate directory list
         candidateDirList = []
