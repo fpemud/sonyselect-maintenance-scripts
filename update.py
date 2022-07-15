@@ -5,6 +5,7 @@ import json
 import shutil
 import hashlib
 import filecmp
+import subprocess
 
 
 class Main:
@@ -23,9 +24,9 @@ class Main:
             hasFile = len(Util.getFileList(os.path.join(".", tdir), "f", 1)) > 0
             hasDir = len(Util.getFileList(os.path.join(".", tdir), "d", 1)) > 0
             if hasFile and hasDir:
-                raise Exception("Invalid directory \"%s\", it has both file and directory in it")
+                raise Exception("Invalid directory \"%s\", it has both file and directory in it.")
             if not hasFile and not hasDir:
-                raise Exception("Invalid directory \"%s\", it has nothing in it")
+                raise Exception("Invalid directory \"%s\", it has nothing in it.")
             if hasDir and not hasFile:
                 continue
             if hasFile and not hasDir:
@@ -51,7 +52,7 @@ class Main:
             dstFullfn = os.path.join(dstDir, basename)
             if os.path.exists(dstFullfn):
                 if not Util.compareDir(tdir, dstFullfn):
-                    raise Exception("Directory \"%s\" and \"%s\" contain different content, needs manual intervention" % (tdir, dstFullfn))
+                    raise Exception("Directory \"%s\" and \"%s\" contain different content, needs manual intervention." % (tdir, dstFullfn))
                 shutil.rmtree(tdir)
             else:
                 # check
@@ -60,7 +61,7 @@ class Main:
                     sha = Util.shaFile(fullfn)
                     for k, v in shaDict.items():
                         if sha == v:
-                            raise Exception("File \"%s\" and \"%s\" are same, needs manual intervention" % (fullfn, os.path.join(dstDir, k)))
+                            raise Exception("File \"%s\" and \"%s\" are same, needs manual intervention." % (fullfn, os.path.join(dstDir, k)))
 
                 # move directory
                 dstName = os.path.join(dstDir, os.path.basename(tdir))
@@ -72,13 +73,16 @@ class Main:
                         shaDict[fn] = Util.shaFile(os.path.join(dstDir, fn))
                 with open(shaDictFile, "w") as f:
                     json.dump(shaDict, f)
-            print("Processed \"%s\" -> \"%s\"" % (tdir, dstFullfn))
+            print("Processed \"%s\" -> \"%s\"." % (tdir, dstFullfn))
 
         # remove all empty directories
         for tdir in reversed(Util.getFileList(".", "d")):
             fullfn = os.path.join(".", tdir)
             if len(os.listdir(fullfn)) == 0:
                 os.rmdir(fullfn)
+
+        # change owner ship
+        subprocess.run("chown", "-R", "mirrors:mirrors", dstDir)
 
 
 class Util:
@@ -117,7 +121,7 @@ class Util:
             fname = os.path.join(dirName, fbasename)
 
             if os.path.isdir(fname) and (level is None or level - 1 > 0):
-                for i in Util.getFileList(fname, level - 1 if level is not None else None, typeList):
+                for i in Util.getFileList(fname, typeList, level - 1 if level is not None else None):
                     ret.append(os.path.join(fbasename, i))
                 continue
 
@@ -133,4 +137,6 @@ class Util:
 
 
 if __name__ == "__main__":
+    if os.getuid() != 0:
+        raise Exception("Only root user can run it.")
     Main().update()
