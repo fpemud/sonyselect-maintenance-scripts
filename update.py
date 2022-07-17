@@ -68,7 +68,7 @@ class Main:
 
                 # move directory
                 dstName = os.path.join(dstDir, os.path.basename(tdir))
-                os.move(tdir, dstName)
+                shutil.move(tdir, dstName)
 
                 # add new files to shaDict (FIXME: low performance)
                 for fn in Util.getFileList(dstDir, "f"):
