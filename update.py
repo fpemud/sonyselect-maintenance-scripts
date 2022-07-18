@@ -35,24 +35,27 @@ class Main:
                 "48.0kHz24bit",
                 "44.1 16",
                 "96 24",
+                "48 24",
                 "24 96",
+                "24-48",
                 "[]",
                 "[ 24bit 48kHz]",
                 "[24bit 48kHz]",
+                "[24bit-96KHz]",
             ]
             bFound = False
+            for tdir in os.listdir(self.dstDir):
+                for x in redundantList:
+                    if x in tdir:
+                        os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.replace(x, "")))
+                        bFound = True
             for tdir in os.listdir(self.dstDir):
                 if tdir.strip(" ") != tdir:
                     os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.strip(" ")))
                     bFound = True
-                else:
-                    for x in redundantList:
-                        if x in tdir:
-                            os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.replace(x, "")))
-                            bFound = True
             for tdir in os.listdir(self.dstDir):
-                if tdir.strip(" ") != tdir:
-                    os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.strip(" ")))
+                if tdir.replace("  ", " ") != tdir:
+                    os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.replace("  ", " ")))
                     bFound = True
             if bFound:
                 self._reCreateShaDictFile()
