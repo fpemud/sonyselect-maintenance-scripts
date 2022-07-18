@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 
 import os
+import re
 import json
 import shutil
 import hashlib
@@ -10,25 +11,51 @@ import subprocess
 
 class Main:
 
-    def update(self):
+    def __init__(self):
         # get mirrors plugin storage-file directory
-        dstDir = "/var/lib/mirrors/sonyselect/storage-file"
-        if not os.path.exists(dstDir):
-            dstDir = "/var/cache/mirrors/sonyselect/storage-file"
-            if not os.path.exists(dstDir):
+        self.dstDir = "/var/lib/mirrors/sonyselect/storage-file"
+        if not os.path.exists(self.dstDir):
+            self.dstDir = "/var/cache/mirrors/sonyselect/storage-file"
+            if not os.path.exists(self.dstDir):
                 raise Exception("No sonyselect mirror directory found.")
 
         # get sha list
-        shaDictFile = os.path.join(dstDir, ".sha")
-        shaDict = dict()
-        if os.path.exists(shaDictFile):
-            with open(shaDictFile) as f:
+        self.shaDictFile = os.path.join(self.dstDir, ".sha")
+        self.shaDict = dict()
+        if os.path.exists(self.shaDictFile):
+            with open(self.shaDictFile) as f:
                 json.load(f)
         else:
-            for fn in Util.getFileList(dstDir, "f"):
-                shaDict[fn] = Util.shaFile(os.path.join(dstDir, fn))
-            with open(shaDictFile, "w") as f:
-                json.dump(shaDict, f)
+            self._reCreateShaDictFile()
+
+    def update(self):
+        # check & fix mirrors plugin storage-file directory
+        if True:
+            redundantList = [
+                "48.0kHz24bit",
+                "44.1 16",
+                "96 24",
+                "24 96",
+                "[]",
+                "[ 24bit 48kHz]",
+                "[24bit 48kHz]",
+            ]
+            bFound = False
+            for tdir in os.listdir(self.dstDir):
+                if tdir.strip(" ") != tdir:
+                    os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.strip(" ")))
+                    bFound = True
+                else:
+                    for x in redundantList:
+                        if x in tdir:
+                            os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.replace(x, "")))
+                            bFound = True
+            for tdir in os.listdir(self.dstDir):
+                if tdir.strip(" ") != tdir:
+                    os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.strip(" ")))
+                    bFound = True
+            if bFound:
+                self._reCreateShaDictFile()
 
         # get candidate directory list
         candidateDirList = []
@@ -52,7 +79,12 @@ class Main:
         # process
         for tdir in candidateDirList:
             basename = os.path.basename(tdir)
-            dstFullfn = os.path.join(dstDir, basename)
+
+            if re.fullmatch("CD[0-9]+", basename):
+                dstFullfn = os.path.join(self.dstDir, os.path.basename(os.path.dirname(tdir)) + " " + basename)
+            else:
+                dstFullfn = os.path.join(self.dstDir, basename)
+
             if os.path.exists(dstFullfn):
                 if not Util.compareDir(tdir, dstFullfn):
                     raise Exception("Directory \"%s\" and \"%s\" contain different content, needs manual intervention." % (tdir, dstFullfn))
@@ -62,20 +94,20 @@ class Main:
                 for fn in os.listdir(tdir):
                     fullfn = os.path.join(tdir, fn)
                     sha = Util.shaFile(fullfn)
-                    for k, v in shaDict.items():
+                    for k, v in self.shaDict.items():
                         if sha == v:
-                            raise Exception("File \"%s\" and \"%s\" are same, needs manual intervention." % (fullfn, os.path.join(dstDir, k)))
+                            raise Exception("File \"%s\" and \"%s\" are same, needs manual intervention." % (fullfn, os.path.join(self.dstDir, k)))
 
                 # move directory
-                dstName = os.path.join(dstDir, os.path.basename(tdir))
+                dstName = os.path.join(self.dstDir, os.path.basename(tdir))
                 shutil.move(tdir, dstName)
 
                 # add new files to shaDict (FIXME: low performance)
-                for fn in Util.getFileList(dstDir, "f"):
-                    if fn not in shaDict:
-                        shaDict[fn] = Util.shaFile(os.path.join(dstDir, fn))
-                with open(shaDictFile, "w") as f:
-                    json.dump(shaDict, f)
+                for fn in Util.getFileList(self.dstDir, "f"):
+                    if fn not in self.shaDict:
+                        self.shaDict[fn] = Util.shaFile(os.path.join(self.dstDir, fn))
+                with open(self.shaDictFile, "w") as f:
+                    json.dump(self.shaDict, f)
             print("Processed \"%s\" -> \"%s\"." % (tdir, dstFullfn))
 
         # remove all empty directories
@@ -85,7 +117,15 @@ class Main:
                 os.rmdir(fullfn)
 
         # change owner ship
-        subprocess.run(["chown", "-R", "mirrors:mirrors", dstDir])
+        subprocess.run(["chown", "-R", "mirrors:mirrors", self.dstDir])
+
+    def _reCreateShaDictFile(self):
+        for fn in Util.getFileList(self.dstDir, "f"):
+            self.shaDict[fn] = Util.shaFile(os.path.join(self.dstDir, fn))
+        with open(self.shaDictFile, "w") as f:
+            json.dump(self.shaDict, f)
+
+
 
 
 class Util:
