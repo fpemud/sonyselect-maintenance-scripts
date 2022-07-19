@@ -31,31 +31,11 @@ class Main:
     def update(self):
         # check & fix mirrors plugin storage-file directory
         if True:
-            redundantList = [
-                "48.0kHz24bit",
-                "44.1 16",
-                "96 24",
-                "48 24",
-                "24 96",
-                "24-48",
-                "[]",
-                "[ 24bit 48kHz]",
-                "[24bit 48kHz]",
-                "[24bit-96KHz]",
-            ]
             bFound = False
             for tdir in os.listdir(self.dstDir):
-                for x in redundantList:
-                    if x in tdir:
-                        os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.replace(x, "")))
-                        bFound = True
-            for tdir in os.listdir(self.dstDir):
-                if tdir.strip(" ") != tdir:
-                    os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.strip(" ")))
-                    bFound = True
-            for tdir in os.listdir(self.dstDir):
-                if tdir.replace("  ", " ") != tdir:
-                    os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, tdir.replace("  ", " ")))
+                ddir = self._convertBasename(tdir)
+                if ddir != tdir:
+                    os.rename(os.path.join(self.dstDir, tdir), os.path.join(self.dstDir, ddir))
                     bFound = True
             if bFound:
                 self._reCreateShaDictFile()
@@ -81,13 +61,14 @@ class Main:
 
         # process
         for tdir in candidateDirList:
-            basename = os.path.basename(tdir)
-
-            if re.fullmatch("CD[0-9]+", basename):
-                dstFullfn = os.path.join(self.dstDir, os.path.basename(os.path.dirname(tdir)) + " " + basename)
-            else:
+            dstFullfn = None
+            if True:
+                basename = os.path.basename(tdir)
+                if re.fullmatch("CD[0-9]+", basename):
+                    basename = os.path.basename(os.path.dirname(tdir)) + " " + basename
+                basename = self._convertBasename(basename)
                 dstFullfn = os.path.join(self.dstDir, basename)
-
+            
             if os.path.exists(dstFullfn):
                 if not Util.compareDir(tdir, dstFullfn):
                     raise Exception("Directory \"%s\" and \"%s\" contain different content, needs manual intervention." % (tdir, dstFullfn))
@@ -121,6 +102,30 @@ class Main:
 
         # change owner ship
         subprocess.run(["chown", "-R", "mirrors:mirrors", self.dstDir])
+
+    def _convertBasename(self, src):
+        redundantList = [
+            "48.0kHz24bit",
+            "44.1 16",
+            "96 24",
+            "48 24",
+            "24 96",
+            "24-48",
+            "[]",
+            "[ 24bit 48kHz]",
+            "[24bit 48kHz]",
+            "[24bit-96KHz]",
+            "(24bit-96kHz flac)",
+        ]
+
+        ret = src
+        for r in redundantList:
+            ret = ret.replace(r, "")
+        while ret.replace("  ", " ") != ret:
+            ret = ret.replace("  ", " ")
+        if True:
+            ret = ret.strip(" ")
+        return ret
 
     def _reCreateShaDictFile(self):
         for fn in Util.getFileList(self.dstDir, "f"):
